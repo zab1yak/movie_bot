@@ -26,6 +26,25 @@ class AiPickError(Exception):
     """Ошибка подбора только через ИИ (без случайного фильма)."""
 
 
+async def _bind_port_healthcheck() -> None:
+    """Railway задаёт PORT и проверяет HTTP — поднимаем лёгкий /health (локально PORT нет)."""
+    port_s = (os.getenv("PORT") or "").strip()
+    if not port_s:
+        return
+    from aiohttp import web
+
+    app = web.Application()
+
+    async def ok(_: web.Request) -> web.Response:
+        return web.Response(text="ok")
+
+    app.router.add_get("/", ok)
+    app.router.add_get("/health", ok)
+    runner = web.AppRunner(app)
+    await runner.setup()
+    await web.TCPSite(runner, "0.0.0.0", int(port_s)).start()
+
+
 def load_bot_token() -> str:
     load_dotenv(dotenv_path=BASE_DIR / ".env", override=True)
     token = (os.getenv("BOT_TOKEN") or "").strip()
@@ -269,7 +288,7 @@ async def main() -> None:
             return
         if not gemini_configured():
             await message.answer(
-                "❌ Для подбора по настроению нужен <b>GEMINI_API_KEY</b> в файле <code>.env</code>.\n"
+                "❌ Нужен <b>GEMINI_API_KEY</b> (в <code>.env</code> или в переменных окружения, например на Railway).\n"
                 "Ключ: https://aistudio.google.com/apikey",
                 reply_markup=main_menu_keyboard(),
                 parse_mode="HTML",
@@ -361,6 +380,7 @@ async def main() -> None:
             parse_mode="HTML",
         )
 
+    await _bind_port_healthcheck()
     print(f"Bot started ({BUILD_ID}). Подбор по настроению — только Gemini; случайный фильм отключён.")
     await dp.start_polling(bot)
 

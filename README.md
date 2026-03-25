@@ -58,8 +58,21 @@ GEMINI_MODEL=gemini-2.5-flash-lite,gemini-1.5-flash-002,gemini-1.5-flash
 
 В консоли: `Bot started. Waiting for messages…`
 
+## Деплой на [Railway](https://railway.app/)
+
+1. Зарегистрируйся на Railway, **New Project** → **Deploy from GitHub repo** → выбери `zab1yak/movie_bot` (или подключи репозиторий).
+2. После первого деплоя открой сервис → **Variables** и добавь:
+   - `BOT_TOKEN` — токен от [@BotFather](https://t.me/BotFather)
+   - `GEMINI_API_KEY` — ключ из [Google AI Studio](https://aistudio.google.com/apikey)
+   - по желанию `GEMINI_MODEL` — как в `.env.example` (можно не задавать: сработает цепочка по умолчанию в коде)
+3. **Settings** → убедись, что **Start Command** = `python bot.py` (уже задано в `railway.toml`).
+4. Дождись зелёного деплоя. Бот слушает Telegram и на Railway поднимает лёгкий HTTP **/health** на переменной `PORT` (для проверки работоспособности).
+
+Файл `.env` на Railway не нужен: всё задаётся через **Variables**. Локально по-прежнему удобнее `.env`.
+
 ## Зависимости
 
 - `aiogram` — Telegram
+- `aiohttp` — health check на Railway (`PORT` + `/health`)
 - `httpx` — запросы к Gemini (в потоке через `asyncio.to_thread`)
 - `python-dotenv` — `.env`
