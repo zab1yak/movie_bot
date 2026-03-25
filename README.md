@@ -1,3 +1,5 @@
+# movie_bot
+
 # MovieMoodBot — жанры + Gemini
 
 ## Возможности
@@ -40,13 +42,13 @@ BOT_TOKEN=токен_из_BotFather
 GEMINI_API_KEY=ключ_из_AI_Studio
 ```
 
-Опционально — цепочка моделей через запятую (первая доступная):
+Опционально — цепочка моделей (только имена через запятую, без префикса `GEMINI_MODEL=` в значении):
 
 ```text
-GEMINI_MODEL=gemini-2.0-flash,gemini-1.5-flash,gemini-1.5-flash-latest
+GEMINI_MODEL=gemini-2.5-flash-lite,gemini-1.5-flash-002,gemini-1.5-flash
 ```
 
-Ключ: [Google AI Studio](https://aistudio.google.com/apikey).
+Пустой `GEMINI_MODEL` — используется цепочка по умолчанию из кода. Ключ: [Google AI Studio](https://aistudio.google.com/apikey). Лимиты: [rate limits](https://ai.google.dev/gemini-api/docs/rate-limits).
 
 ## Запуск
 
