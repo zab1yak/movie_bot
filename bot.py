@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import random
 import traceback
 from dataclasses import dataclass
 from pathlib import Path
@@ -182,12 +183,27 @@ def find_movie_by_title(candidates: list[dict[str, Any]], title: str) -> dict[st
     return None
 
 
-def spread_candidate_sample(flat: list[dict[str, Any]], k: int = 45) -> list[dict[str, Any]]:
-    """Равномерно по каталогу, без random — только ИИ выбирает фильм из списка."""
-    if len(flat) <= k:
-        return list(flat)
-    n = len(flat)
-    return [flat[int((i + 0.5) * n / k)] for i in range(k)]
+def dedupe_movies_by_title(flat: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Один раз на название — иначе «Эйс Вентура» из нескольких жанров засоряет выборку."""
+    seen: set[str] = set()
+    out: list[dict[str, Any]] = []
+    for m in flat:
+        t = str(m.get("title", "")).strip().lower()
+        if not t or t in seen:
+            continue
+        seen.add(t)
+        out.append(m)
+    return out
+
+
+def random_candidate_sample(pool: list[dict[str, Any]], k: int = 45) -> list[dict[str, Any]]:
+    """Каждый запрос — новый набор кандидатов (ответ по-прежнему только от ИИ из этого списка)."""
+    if len(pool) <= k:
+        sample = list(pool)
+    else:
+        sample = random.sample(pool, k)
+    random.shuffle(sample)
+    return sample
 
 
 def _apply_ai_pick(raw: str, sample: list[dict[str, Any]]) -> str:
@@ -224,8 +240,11 @@ async def ai_pick_movie(user_text: str, flat: list[dict[str, Any]]) -> str:
     if not gemini_configured():
         raise AiPickError("В .env не задан GEMINI_API_KEY. Ключ: https://aistudio.google.com/apikey")
 
-    k = min(45, len(flat))
-    sample = spread_candidate_sample(flat, k)
+    pool = dedupe_movies_by_title(flat)
+    if not pool:
+        raise AiPickError("Каталог фильмов пуст.")
+    k = min(45, len(pool))
+    sample = random_candidate_sample(pool, k)
     block = "\n".join(f"{m['title']}|{m['rating']}" for m in sample)
 
     from gemini_client import gemini_pick_movie_json
@@ -263,8 +282,8 @@ async def main() -> None:
         await message.answer(
             "📖 <b>Инструкция</b>\n\n"
             "• <b>🎬 Выбрать по жанру</b> — каталог, стрелки ◀️▶️.\n"
-            "• <b>🤖 Подбор по настроению</b> — один запрос к <b>Gemini</b>; ответ только из списка кандидатов "
-            f"(случайных подборок нет). Сейчас: {ok}.\n\n"
+            "• <b>🤖 Подбор по настроению</b> — <b>Gemini</b> выбирает из случайной подвыборки каталога (~45 уникальных "
+            f"названий за запрос); при ошибке API фильм не подставляется наугад. Сейчас: {ok}.\n\n"
             "Если ИИ выдаёт ошибку — в сообщении будет текст от API (проверь ключ, модель, интернет).",
             reply_markup=main_menu_keyboard(),
             parse_mode="HTML",

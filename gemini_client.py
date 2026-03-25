@@ -89,7 +89,9 @@ def gemini_pick_movie_json(user_text: str, candidates_block: str) -> str:
         'Схема: {"title":"строка","rating":число,"desc":"2-4 слова на русском"}\n'
         "Поле title должно ТОЧНО совпадать с названием фильма из списка кандидатов (часть до символа |).\n"
         "rating скопируй из той же строки кандидата.\n"
-        "Выбери один фильм, который лучше всего подходит запросу пользователя."
+        "Выбери один фильм, который лучше всего соответствует запросу (жанр, настроение, тон). "
+        "Не выбирай комедию по умолчанию, если пользователь просит другое. "
+        "Не предпочитай один и тот же фильм без явной связи с формулировкой запроса."
     )
     user = f"Запрос:\n{user_text}\n\nКандидаты (Название | рейтинг):\n{candidates_block}"
 
@@ -97,7 +99,7 @@ def gemini_pick_movie_json(user_text: str, candidates_block: str) -> str:
         "contents": [{"parts": [{"text": system + "\n\n" + user}]}],
         "safetySettings": _safety(),
         "generationConfig": {
-            "temperature": 0.2,
+            "temperature": 0.55,
             "maxOutputTokens": 256,
             "responseMimeType": "application/json",
             # REST: responseJsonSchema + JSON Schema (нижний регистр), см. ai.google.dev/gemini-api/docs/structured-output
